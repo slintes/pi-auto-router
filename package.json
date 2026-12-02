@@ -5,8 +5,9 @@
   "type": "module",
   "keywords": ["pi-package"],
   "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test router.test.js" },
+  "scripts": { "test": "node --test router.test.js usage.test.js" },
+  "bin": { "pi-auto-router-usage": "./usage.js" },
   "peerDependencies": { "@earendil-works/pi-coding-agent": "*" },
   "pi": { "extensions": ["./index.js"] },
-  "files": ["index.js", "subagent.js", "router.js", "config.example.json", "README.md"]
+  "files": ["index.js", "subagent.js", "router.js", "usage.js", "config.example.json", "README.md"]
 }

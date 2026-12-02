@@ -301,6 +301,39 @@ Routing does **not** turn on `/plan` mode or change any tool permissions.
 - Images are counted, not analyzed. Routing image-heavy requests relies on
   accompanying text; the task model receives images subject to Pi capabilities.
 
+## Cross-session model usage
+
+Run `pi-auto-router-usage` if installed through npm, or `node ./usage.js` from
+this checkout. The report includes all recorded responses, with automatic
+routing across `autorouter/*` presets counted separately. It shows today so far,
+the last seven calendar days including today, this month so far, and the previous
+full calendar month. All windows use local time. Each physical model and recorded
+thinking level has its own row, grouped by provider. The first `Share` is the
+percentage of all responses in that provider and time window; the second is the
+percentage of that provider's auto responses. `—` means the provider has no auto responses.
+Older responses without a recorded thinking level show `unknown`.
+
+```sh
+node ./usage.js
+node ./usage.js --provider openai
+node ./usage.js --session-dir ~/custom-pi-sessions
+```
+
+`--provider` limits the report to an exact provider ID, including unknown-mode
+counts. `Auto` and `Unknown` count responses by routing mode; overall totals also
+include manual tiers and direct model use.
+Without `--session-dir`, the tool uses `PI_CODING_AGENT_SESSION_DIR` or Pi's default
+`~/.pi/agent/sessions/` (under `PI_CODING_AGENT_DIR` if set). Pass `--session-dir`
+if Pi stores sessions elsewhere through its `sessionDir` setting.
+
+The tool reads existing logs without changing them. It infers mode from saved
+route decisions, prompts, and sticky mode on each branch. Automatic fallback
+answers and tool follow-ups count as auto when their route can be identified.
+Records with no clear mode are reported as unknown, not guessed. Fork and clone
+copies count once. Counts describe recorded assistant responses, not provider
+requests or billing. Classifier calls, compaction, cache warming, and sessions
+that weren't saved are not included.
+
 ## Development
 
 ```sh
