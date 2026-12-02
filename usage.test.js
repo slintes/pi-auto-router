@@ -186,6 +186,9 @@ test("keeps providers and models distinct when IDs contain slashes", async (t) =
 test("CLI accepts a directory override and prints all four windows", async (t) => {
   const dir = await directory(t);
   const result = execFileSync(process.execPath, ["usage.js", "--session-dir", dir], { encoding: "utf8" });
+  assert.ok(result.indexOf("Responses = recorded assistant replies") < result.indexOf("Today so far"));
   for (const text of ["All recorded assistant responses", "Today so far", "Last 7 calendar days",
-    "This month so far", "Previous calendar month"]) assert.ok(result.includes(text), text);
+    "This month so far", "Previous calendar month", "Responses = recorded assistant replies; Auto = auto-routed subset."]) {
+    assert.ok(result.includes(text), text);
+  }
 });

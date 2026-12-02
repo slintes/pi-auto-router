@@ -163,22 +163,18 @@ export async function summarize(dir, { now = new Date(), provider } = {}) {
   return { reports, malformed };
 }
 
-async function main() {
-  const { values } = parseArgs({ options: {
-    provider: { type: "string" }, "session-dir": { type: "string" }, help: { type: "boolean", short: "h" },
-  } });
-  if (values.help) {
-    console.log("Usage: pi-auto-router-usage [--provider PROVIDER] [--session-dir DIR]\nShow recorded assistant responses and tokens by model and thinking level.");
-    return;
-  }
-  const dir = values["session-dir"] ?? (process.env.PI_CODING_AGENT_SESSION_DIR ||
-    join(process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent"), "sessions"));
-  if (values.provider !== undefined && !values.provider.trim()) throw new Error("--provider must not be empty");
-  const { reports, malformed } = await summarize(dir, { provider: values.provider });
-  console.log(`All recorded assistant responses${values.provider ? ` (provider: ${values.provider})` : ""}`);
+export function defaultSessionRoot() {
+  return join(process.env.PI_CODING_AGENT_DIR || join(homedir(), ".pi", "agent"), "sessions");
+}
+
+export function formatReport({ reports, malformed }, provider) {
+  const lines = [
+    `All recorded assistant responses${provider ? ` (provider: ${provider})` : ""}`,
+    "Responses = recorded assistant replies; Auto = auto-routed subset. Counts are replies, not API requests.",
+  ];
   for (const { name, rows } of reports) {
-    console.log(`\n${name}`);
-    if (rows.length === 0) console.log("No matching responses.");
+    lines.push(`\n${name}`);
+    if (rows.length === 0) lines.push("No matching responses.");
     else {
       const providers = new Map();
       for (const row of rows) {
@@ -198,13 +194,29 @@ async function main() {
           ...usageFields.map((field) => row[field]), row.unknown,
         ].map(String))];
         const widths = columns.map((_, i) => table.reduce((max, row) => Math.max(max, row[i].length), 0));
-        console.log(`\n${provider} (${total} responses)`);
+        lines.push(`\n${provider} (${total} responses)`);
         for (const row of table) {
-          console.log(row.map((cell, i) => i ? cell.padStart(widths[i]) : cell.padEnd(widths[i])).join("  "));
+          lines.push(row.map((cell, i) => i ? cell.padStart(widths[i]) : cell.padEnd(widths[i])).join("  "));
         }
       }
     }
   }
+  if (malformed) lines.push(`\nSkipped ${malformed} malformed JSONL line(s).`);
+  return lines.join("\n");
+}
+
+async function main() {
+  const { values } = parseArgs({ options: {
+    provider: { type: "string" }, "session-dir": { type: "string" }, help: { type: "boolean", short: "h" },
+  } });
+  if (values.help) {
+    console.log("Usage: pi-auto-router-usage [--provider PROVIDER] [--session-dir DIR]\nShow recorded assistant responses and tokens by model and thinking level.");
+    return;
+  }
+  const dir = values["session-dir"] ?? (process.env.PI_CODING_AGENT_SESSION_DIR || defaultSessionRoot());
+  if (values.provider !== undefined && !values.provider.trim()) throw new Error("--provider must not be empty");
+  const { reports, malformed } = await summarize(dir, { provider: values.provider });
+  console.log(formatReport({ reports, malformed: 0 }, values.provider));
   if (malformed) console.error(`Skipped ${malformed} malformed JSONL line(s).`);
 }
 

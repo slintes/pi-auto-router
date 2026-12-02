@@ -31,7 +31,7 @@ function harness(configuration = config(), result = response(), id = "auto", bra
   const warnings = [];
   const statuses = [];
   const widgets = new Map();
-  const pi = { appendEntry: (customType, data) => branch.push({ type: "custom", customType, data: structuredClone(data) }) };
+  const pi = { registerEntryRenderer() {}, appendEntry: (customType, data) => branch.push({ type: "custom", customType, data: structuredClone(data) }) };
   const ctx = {
     mode: "rpc", hasUI: true,
     model: { provider: "autorouter", id, api: "pi-virtual" },
@@ -703,7 +703,7 @@ test("input controls handle bare switches, defer queued prefixes, preserve image
   extension(h.pi);
   const input = (text, extra = {}) => handlers.get("input")({ text, ...extra }, h.ctx);
   const refresh = (event, extra = {}) => handlers.get(event)({ type: event, ...extra }, h.ctx);
-  const hint = ["Auto router: :simple :medium :complex :reasoning once; add ! for sticky; :auto resets.", "info"];
+  const hint = ["Auto router: :simple :medium :complex :reasoning once; add ! for sticky; :auto resets; :usage [provider] shows usage.", "info"];
   for (const reason of ["startup", "new", "resume", "fork", "reload"]) {
     h.warnings.length = 0;
     refresh("session_start", { reason });
@@ -759,6 +759,26 @@ test("input controls handle bare switches, defer queued prefixes, preserve image
   assert.equal(h.widgets.has("pi-auto-router-hint"), false);
   h.ctx.model = { provider: "autorouter", id: "auto" };
   h.ctx.ui.notify = (...args) => h.warnings.push(args);
+  h.ctx.mode = "rpc";
+  h.ctx.sessionManager.getSessionDir = () => dir;
+  assert.deepEqual(await input(":usage openai"), { action: "handled" });
+  assert.match(h.warnings.at(-1)[0], /All recorded assistant responses \(provider: openai\)/);
+  assert.deepEqual(await input(":usage"), { action: "handled" });
+  assert.match(h.warnings.at(-1)[0], /Today so far/);
+  assert.deepEqual(input(":usage openai extra"), { action: "handled" });
+  assert.match(h.warnings.at(-1)[0], /Usage: :usage/);
+  assert.deepEqual(input(":usage", { images: [{}] }), { action: "handled" });
+  assert.deepEqual(input(":usage --help"), { action: "handled" });
+  assert.deepEqual(input(":usage", { source: "extension" }), { action: "handled" });
+  h.ctx.mode = "tui";
+  assert.deepEqual(await input(":usage"), { action: "handled" });
+  assert.equal(h.branch.at(-1).customType, "pi-auto-router-usage");
+  assert.match(h.branch.at(-1).data.text, /^:usage\n\nAll recorded assistant responses/);
+  assert.match(h.branch.at(-1).data.text, /Today so far/);
+  assert.match(h.branch.at(-1).data.text, /Responses = recorded assistant replies; Auto = auto-routed subset/);
+  assert.deepEqual(await input(":usage openai"), { action: "handled" });
+  assert.match(h.branch.at(-1).data.text, /^:usage openai\n\nAll recorded assistant responses/);
+  h.branch.length = 0;
   h.ctx.mode = "rpc";
   assert.deepEqual(h.branch, []);
   assert.equal(h.calls.length, 0);
@@ -846,7 +866,7 @@ test("extension registers independent routers at startup; CLI overrides env; inv
   const definitions = new Map();
   let flag;
   const pi = {
-    on: () => {},
+    on: () => {}, registerEntryRenderer() {},
     registerFlag: (name, options) => { flag = { name, ...options }; },
     getFlag: () => undefined,
     getCommands: () => [],

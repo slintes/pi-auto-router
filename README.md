@@ -303,7 +303,12 @@ Routing does **not** turn on `/plan` mode or change any tool permissions.
 
 ## Cross-session model usage
 
-Run `pi-auto-router-usage` if installed through npm, or `node ./usage.js` from
+Inside Pi, enter `:usage` or `:usage openai` on its own to display the report,
+optionally filtered by provider. Extra arguments and images are rejected. The
+command does not change routing mode or send a request to the model. In the TUI,
+the report is saved as a visible session entry but is not sent to the model.
+
+Outside Pi, run `pi-auto-router-usage` if installed through npm, or `node ./usage.js` from
 this checkout. The report includes all recorded responses, with automatic
 routing across `autorouter/*` presets counted separately. It shows today so far,
 the last seven calendar days including today, this month so far, and the previous
