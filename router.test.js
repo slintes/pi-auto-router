@@ -163,6 +163,27 @@ for (const category of CATEGORIES) {
   });
 }
 
+test("classifier receives routing policy and recent plan for implementation follow-up", async () => {
+  const h = harness();
+  await h.route(request({ messages: [user("Make a plan"),
+    { role: "assistant", content: [{ type: "text", text: "Update the parser and its tests." }] },
+    user("Implement that plan")],
+  }), h.ctx);
+  const { systemPrompt, messages } = h.calls[0].context;
+  const categoryRules = /Categories:\n([\s\S]*?)\nFor implementation,/.exec(systemPrompt)?.[1];
+  assert.ok(categoryRules);
+  assert.match(categoryRules, /complex: all reviews \(including design and plan reviews\)/);
+  assert.doesNotMatch(categoryRules, /(?:^|\n)- (?:simple|medium|reasoning):[^\n]*review/i);
+  assert.match(categoryRules, /complex:[^\n]*difficult analysis that is not a design or plan/);
+  assert.match(systemPrompt, /deliverable is a design or plan/);
+  assert.match(systemPrompt, /choose simple when instructions are clear/);
+  assert.match(systemPrompt, /Cross-cutting changes and migrations remain complex even with a clear plan/);
+  assert.deepEqual(JSON.parse(messages[0].content).recentConversation, [
+    { role: "user", text: "Make a plan" },
+    { role: "assistant", text: "Update the parser and its tests." },
+  ]);
+});
+
 test("tier prefixes distinguish one-turn and sticky choices and require exact leading tokens", () => {
   for (const mode of ["auto", ...CATEGORIES]) {
     assert.deepEqual(parseTierPrefix(`  :${mode}\nDo the work`), { mode, sticky: false, text: "Do the work" });

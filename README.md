@@ -269,13 +269,16 @@ Categories:
 
 | Category | Intended work |
 | --- | --- |
-| `simple` | Greetings, short factual questions, tiny localized edits |
-| `medium` | Routine features, debugging, tests, reviews, bounded implementation |
-| `complex` | Broad architecture/planning, migrations, cross-cutting changes, difficult debugging |
-| `reasoning` | Primarily deep analysis, proof, math, logic, or hypothesis/trade-off evaluation |
+| `simple` | Greetings, short factual questions, and clear, bounded implementation with a concrete plan or instructions |
+| `medium` | Routine implementation, tests, or debugging that needs investigation or implementation decisions |
+| `complex` | All reviews (including design and plan reviews), migrations, cross-cutting changes, difficult debugging, substantial implementation, difficult non-design analysis such as proofs |
+| `reasoning` | Design and planning deliverables, including large implementation plans |
 
-Large implementation planning is `complex`; `reasoning` is for tasks whose
-main deliverable is analysis. This is an LLM judgment, not a guarantee.
+Classification targets the current request. A request to implement an earlier plan
+uses an implementation tier, not `reasoning`; multiple steps or files alone do not
+rule out `simple`. Migrations and cross-cutting changes stay `complex`, even
+with clear instructions; touching multiple files alone does not make work
+cross-cutting. This is an LLM judgment, not a guarantee.
 The footer shows the physical dispatch; a status line also shows the routing mode
 and, after an automatic dispatch, the chosen category.
 Routing does **not** turn on `/plan` mode or change any tool permissions.
